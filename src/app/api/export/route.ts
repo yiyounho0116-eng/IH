@@ -7,11 +7,12 @@ export async function GET() {
   await connection(); // always per-request, never prerendered
   try {
     const { supabase, user } = await requireUser();
-    const [profile, answers, evaluations, mockTests] = await Promise.all([
+    const [profile, answers, evaluations, mockTests, learning] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
       supabase.from("answers").select("*").order("created_at"),
       supabase.from("evaluations").select("*").order("created_at"),
       supabase.from("mock_tests").select("*").order("started_at"),
+      supabase.from("learning_items").select("*").order("created_at"),
     ]);
     const body = {
       exported_at: new Date().toISOString(),
@@ -19,6 +20,7 @@ export async function GET() {
       answers: answers.data ?? [],
       evaluations: evaluations.data ?? [],
       mock_tests: mockTests.data ?? [],
+      learning_items: learning.data ?? [],
     };
     return new NextResponse(JSON.stringify(body, null, 2), {
       headers: {

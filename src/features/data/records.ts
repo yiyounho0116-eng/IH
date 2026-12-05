@@ -12,7 +12,7 @@ export function isMissingTableError(error: { code?: string; message?: string }):
   return error.code === "PGRST205" || error.code === "42P01" || /could not find the table|does not exist/i.test(error.message ?? "");
 }
 
-function dbFail(error: { code?: string; message?: string }): never {
+export function dbFail(error: { code?: string; message?: string }): never {
   if (isMissingTableError(error)) redirect("/setup/database");
   console.error("[db]", error.code, error.message);
   throw new Error(`DB ${error.code ?? ""}: ${error.message ?? "query failed"}`);

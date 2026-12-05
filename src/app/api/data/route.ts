@@ -17,7 +17,10 @@ export async function DELETE(request: Request) {
     // evaluations cascade from answers; answers cascade from mock tests
     const r1 = await supabase.from("answers").delete().eq("user_id", user.id);
     const r2 = await supabase.from("mock_tests").delete().eq("user_id", user.id);
+    // Learning Mode progress; ignore "table missing" so deleting still works before the learning SQL is run.
+    const r3 = await supabase.from("learning_items").delete().eq("user_id", user.id);
     if (r1.error || r2.error) throw r1.error ?? r2.error;
+    if (r3.error && r3.error.code !== "PGRST205" && r3.error.code !== "42P01") throw r3.error;
     return NextResponse.json({ ok: true, removedFiles: files?.length ?? 0 });
   } catch (err) {
     return handleRouteError(err);

@@ -15,12 +15,12 @@ export function useSpeech() {
     };
   }, []);
 
-  const speak = useCallback((text: string, onEnd?: () => void) => {
+  const speak = useCallback((text: string, onEnd?: () => void, rate = 0.95) => {
     if (!("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = "en-US";
-    u.rate = 0.95;
+    u.rate = rate;
     const voice = window.speechSynthesis.getVoices().find((v) => v.lang.startsWith("en-US"));
     if (voice) u.voice = voice;
     u.onstart = () => setSpeaking(true);

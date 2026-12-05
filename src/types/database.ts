@@ -69,6 +69,20 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"learning_items": {
+                  Row: {
+                    "completed": boolean,"created_at": string,"data": Json | null,"id": string,"item_id": string,"kind": string,"last_step": number,"memorized": boolean,"needs_review": boolean,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "completed"?: boolean,"created_at"?: string,"data"?: Json | null,"id"?: string,"item_id": string,"kind": string,"last_step"?: number,"memorized"?: boolean,"needs_review"?: boolean,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "completed"?: boolean,"created_at"?: string,"data"?: Json | null,"id"?: string,"item_id"?: string,"kind"?: string,"last_step"?: number,"memorized"?: boolean,"needs_review"?: boolean,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"mock_tests": {
                   Row: {
                     "completed_at": string | null,"difficulty": number,"error_message": string | null,"id": string,"questions": NonNullable<Json>,"report": Json | null,"started_at": string,"status": string,"submitted_at": string | null,"survey_topics": (string)[],"user_id": string

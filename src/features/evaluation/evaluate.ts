@@ -1,6 +1,5 @@
 import "server-only";
-import { z } from "zod";
-import { getGemini } from "@/lib/server/gemini";
+import { generateJson, toGeminiSchema, type JsonSchema } from "@/lib/server/gemini";
 import { serverEnv } from "@/lib/server/env";
 import { ApiError } from "@/lib/server/errors";
 import { buildUserPrompt, SYSTEM_PROMPT, type EvaluationInput } from "./prompt";
@@ -16,25 +15,9 @@ import {
 } from "./schema";
 import type { WeaknessTag } from "./weakness";
 
-type JsonSchema = { [key: string]: unknown };
-
-/** Zod emits ±MAX_SAFE_INTEGER bounds for ints; replace them with real ones Gemini can enforce. */
-function tidySchema(node: unknown): unknown {
-  if (Array.isArray(node)) return node.map(tidySchema);
-  if (!node || typeof node !== "object") return node;
-  const out: JsonSchema = {};
-  for (const [k, v] of Object.entries(node as JsonSchema)) {
-    if (k === "$schema") continue;
-    if ((k === "minimum" || k === "maximum") && Math.abs(Number(v)) >= Number.MAX_SAFE_INTEGER) continue;
-    out[k] = tidySchema(v);
-  }
-  if (out.type === "integer") out.minimum = 0;
-  return out;
-}
-
-/** JSON Schema sent to Gemini (structured output). Built once from the Zod schema. */
+/** JSON Schema sent to Gemini, with each score bounded by the rubric maximum. */
 export function buildResponseSchema(): JsonSchema {
-  const schema = tidySchema(z.toJSONSchema(ModelEvaluationSchema)) as JsonSchema;
+  const schema = toGeminiSchema(ModelEvaluationSchema);
   const scores = (schema.properties as Record<string, JsonSchema>).scores.properties as Record<string, JsonSchema>;
   for (const [key, max] of Object.entries(SCORE_MAX)) scores[key].maximum = max;
   return schema;
@@ -43,26 +26,8 @@ const RESPONSE_JSON_SCHEMA = buildResponseSchema();
 
 /** Calls Gemini with a JSON schema and returns the validated result. */
 export async function evaluateAnswer(input: EvaluationInput): Promise<{ result: EvaluationResult; model: string }> {
-  const ai = getGemini();
   const model = serverEnv.evalModel;
-  const response = await ai.models.generateContent({
-    model,
-    contents: [{ role: "user", parts: [{ text: buildUserPrompt(input) }] }],
-    config: {
-      systemInstruction: SYSTEM_PROMPT,
-      responseMimeType: "application/json",
-      responseJsonSchema: RESPONSE_JSON_SCHEMA,
-      temperature: 0.3,
-    },
-  });
-  const text = response.text;
-  if (!text) throw new ApiError(502, "EVAL_EMPTY", "AI 평가 결과를 받지 못했습니다. 다시 시도해 주세요.");
-  let json: unknown;
-  try {
-    json = JSON.parse(text);
-  } catch {
-    throw new ApiError(502, "EVAL_INVALID", "AI 평가 결과를 해석하지 못했습니다. 다시 시도해 주세요.");
-  }
+  const json = await generateJson({ model, system: SYSTEM_PROMPT, prompt: buildUserPrompt(input), schema: RESPONSE_JSON_SCHEMA });
   // Validate: never store unvalidated model output.
   const checked = ModelEvaluationSchema.safeParse(json);
   if (!checked.success) throw new ApiError(502, "EVAL_INVALID", "AI 평가 결과 형식이 올바르지 않습니다. 다시 시도해 주세요.");

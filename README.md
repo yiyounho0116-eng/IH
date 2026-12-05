@@ -6,6 +6,12 @@ OPIc IH 목표 개인용 영어 말하기 트레이닝 웹 앱.
 
 > 점수는 학습용 AI 추정치이며 공식 OPIc 등급이 아닙니다. 질문은 OPIc 유형을 참고한 자체 제작 문항입니다.
 
+## Learning Mode (사전 학습)
+초보자용 학습 메뉴: Basic English 5단원, OPIc 템플릿 8유형, Expression Bank 40개, 내 경험으로 문장 만들기(Gemini).
+단원은 개념 → 예문 → 구조 분석 → 따라 읽기 → 빈칸 → 한국어 보고 말하기 → 직접 녹음 → AI 피드백 8단계로 진행합니다.
+학습 콘텐츠는 `src/features/learning/content/`의 자체 작성 고정 데이터이고, 진도는 `learning_items` 표에 저장됩니다.
+클라우드 Supabase에는 `supabase/migrations/20261205100000_learning.sql`을 SQL Editor에서 한 번 실행하세요(여러 번 실행해도 안전).
+
 ## 스택
 Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind CSS v4 · shadcn/ui 방식 컴포넌트 · Supabase (Auth, Postgres, Storage) · Web Speech API (브라우저 음성 인식) · Google Gemini API (`@google/genai`, JSON Schema 구조화 출력) · Recharts · Vitest
 
@@ -42,6 +48,7 @@ npm run typecheck && npm run lint && npm test        # 단위 테스트
 node tests/e2e/mock-gemini.mjs &                     # 테스트용 Gemini 대역 서버
 GEMINI_API_KEY=test-key GEMINI_BASE_URL=http://127.0.0.1:4010 npm start &
 node tests/e2e/browser-flow.cjs                      # 브라우저 E2E (Chrome 가짜 마이크 + 가짜 음성 인식)
+node tests/e2e/learning-flow.cjs                     # Learning Mode E2E
 ```
 `tests/e2e/mock-gemini.mjs`와 `fake-speech.js`는 테스트 전용 대역이며 앱 코드는 이를 참조하지 않습니다.
 

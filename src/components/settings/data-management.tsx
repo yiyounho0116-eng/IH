@@ -54,7 +54,7 @@ export function DataManagement({ counts }: { counts: { answers: number; evaluati
           <DialogContent>
             <DialogHeader>
               <DialogTitle>학습 기록을 모두 삭제할까요?</DialogTitle>
-              <DialogDescription>답변, 녹음 파일, 평가, 모의고사 기록이 영구 삭제됩니다. 설정은 유지됩니다. 계속하려면 DELETE를 입력하세요.</DialogDescription>
+              <DialogDescription>답변, 녹음 파일, 평가, 모의고사, 사전 학습 기록이 영구 삭제됩니다. 설정은 유지됩니다. 계속하려면 DELETE를 입력하세요.</DialogDescription>
             </DialogHeader>
             <Input value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="DELETE" aria-label="확인 문구" />
             <DialogFooter>

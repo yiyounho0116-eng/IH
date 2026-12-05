@@ -38,6 +38,25 @@ function evaluationFor(prompt) {
   };
 }
 
+function personalized() {
+  return {
+    sentences: [
+      { en: "I go to the Han River park every weekend.", ko: "저는 주말마다 한강 공원에 가요.", words: [{ word: "every weekend", meaning: "주말마다" }], grammar: "습관이라 현재형 go를 써요." },
+      { en: "I ride a bike there.", ko: "거기서 자전거를 타요.", words: [{ word: "ride a bike", meaning: "자전거를 타다" }], grammar: "ride + a bike" },
+      { en: "Last month, I went there with my friend.", ko: "지난달에 친구와 함께 갔어요.", words: [{ word: "went", meaning: "갔다" }], grammar: "지난 일이라 과거형 went" },
+      { en: "Suddenly, it started to rain, so we waited in a convenience store.", ko: "갑자기 비가 와서 편의점에서 기다렸어요.", words: [{ word: "suddenly", meaning: "갑자기" }], grammar: "so로 결과를 이어요." },
+    ],
+    natural_expressions: [{ basic: "We avoided the rain.", natural: "We waited out the rain.", explanation: "비가 그칠 때까지 기다렸다는 자연스러운 표현이에요." }],
+    comparisons: [{ beginner: "It rained. We went to a store.", ih: "It suddenly started to rain, so we waited it out in a convenience store.", ko: "갑자기 비가 와서 편의점에서 비가 그칠 때까지 기다렸어요.", point: "so로 두 문장을 이었어요." }],
+    blanks: [
+      { sentence: "I ___ a bike there.", answer: "ride", ko: "거기서 자전거를 타요.", hint: "타다" },
+      { sentence: "Last month, I ___ there with my friend.", answer: "went", ko: "지난달에 친구와 갔어요.", hint: "go의 과거" },
+    ],
+    facts_used: ["주말마다 한강 공원", "자전거", "지난달 친구와", "비가 와서 편의점"],
+    missing_info: ["친구 이름"],
+  };
+}
+
 const server = http.createServer((req, res) => {
   const body = [];
   req.on("data", (c) => body.push(c));
@@ -49,6 +68,12 @@ const server = http.createServer((req, res) => {
     if (m) {
       const json = JSON.parse(raw);
       const prompt = json.contents?.[0]?.parts?.[0]?.text ?? "";
+      const system = JSON.stringify(json.systemInstruction ?? "");
+      if (system.includes("writes about their own experience in Korean")) {
+        fs.appendFileSync(LOG, `  personalize model=${m[1]} schema=${json.generationConfig?.responseJsonSchema ? "yes" : "no"}\n`);
+        res.writeHead(200, { "content-type": "application/json" });
+        return res.end(JSON.stringify({ candidates: [{ content: { role: "model", parts: [{ text: JSON.stringify(personalized()) }] }, finishReason: "STOP", index: 0 }] }));
+      }
       const cfg = json.generationConfig ?? {};
       const schema = cfg.responseJsonSchema;
       fs.appendFileSync(LOG, `  model=${m[1]} mime=${cfg.responseMimeType} schema=${schema ? "yes" : "no"} fluencyMax=${schema?.properties?.scores?.properties?.fluency?.maximum} system=${json.systemInstruction ? "yes" : "no"}\n`);

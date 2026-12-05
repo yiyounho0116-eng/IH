@@ -9,6 +9,7 @@ import { PageSkeleton } from "@/components/layout/page-skeleton";
 import { EmptyState } from "@/components/layout/empty-state";
 import { Button } from "@/components/ui/button";
 import { PracticeSession } from "@/components/practice/practice-session";
+import { TemplateHint } from "@/components/learning/template-hint";
 
 async function SessionContent({ searchParams }: { searchParams: PageProps<"/practice/session">["searchParams"] }) {
   const sp = await searchParams;
@@ -31,6 +32,7 @@ async function SessionContent({ searchParams }: { searchParams: PageProps<"/prac
       <Link href={question.type === "self_intro" ? "/practice" : `/practice/${question.type}`} className="text-muted-foreground mb-3 inline-flex items-center gap-1 text-sm hover:underline">
         <ChevronLeft className="size-4" /> {QUESTION_TYPE_META[question.type].label} 질문 목록
       </Link>
+      <TemplateHint type={question.type} />
       <PracticeSession question={question} retryOf={retryOf} aiAvailable={isAIConfigured()} />
     </>
   );

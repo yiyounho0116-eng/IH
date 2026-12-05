@@ -18,6 +18,7 @@ import { analyzeSpeech } from "@/features/recording/audio-analysis";
 import { validateAudio } from "@/features/recording/validation";
 import { apiFetch, ClientApiError, uploadAnswer } from "@/features/recording/upload";
 import type { Question } from "@/features/questions/data";
+import type { EvaluationResult } from "@/features/evaluation/schema";
 
 type Phase = "record" | "uploading" | "transcribed" | "evaluating";
 
@@ -25,10 +26,15 @@ export function PracticeSession({
   question,
   retryOf,
   aiAvailable,
+  onEvaluated,
+  hideQuestion = false,
 }: {
   question: Question;
   retryOf: { id: string; total: number | null } | null;
   aiAvailable: boolean;
+  /** When set (Learning Mode), stay on this screen and hand the result over instead of opening Feedback. */
+  onEvaluated?: (answerId: string, result: EvaluationResult) => void;
+  hideQuestion?: boolean;
 }) {
   const router = useRouter();
   const recorder = useRecorder({ transcribe: true });
@@ -83,12 +89,16 @@ export function PracticeSession({
     setError(null);
     setPhase("evaluating");
     try {
-      await apiFetch(`/api/answers/${answerIdRef.current}/evaluate`, {
+      const res = await apiFetch<{ result: EvaluationResult }>(`/api/answers/${answerIdRef.current}/evaluate`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ transcript: text }),
       });
       toast.success("평가가 완료되었습니다.");
+      if (onEvaluated) {
+        onEvaluated(answerIdRef.current, res.result);
+        return;
+      }
       router.push(`/feedback/${answerIdRef.current}`);
     } catch (err) {
       setPhase("transcribed");
@@ -118,7 +128,7 @@ export function PracticeSession({
   return (
     <div className="grid gap-4 lg:grid-cols-5">
       <div className="space-y-4 lg:col-span-3">
-        <QuestionCard question={question} />
+        {!hideQuestion && <QuestionCard question={question} />}
 
         {retryOf && (
           <Alert variant="info">
