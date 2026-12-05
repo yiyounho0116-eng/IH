@@ -28,3 +28,5 @@ drop policy if exists "own learning items" on public.learning_items;
 create policy "own learning items" on public.learning_items
   for all to authenticated
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+grant select, insert, update, delete on public.learning_items to authenticated, service_role;

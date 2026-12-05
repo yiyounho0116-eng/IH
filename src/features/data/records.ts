@@ -9,7 +9,7 @@ import { isWeaknessTag } from "@/features/evaluation/weakness";
 
 /** Tables not created yet (setup SQL not run, or it failed): send the user to setup instructions. */
 export function isMissingTableError(error: { code?: string; message?: string }): boolean {
-  return error.code === "PGRST205" || error.code === "42P01" || /could not find the table|does not exist/i.test(error.message ?? "");
+  return error.code === "PGRST205" || error.code === "42P01" || error.code === "42501" || /permission denied for table/i.test(error.message ?? "") || /could not find the table|does not exist/i.test(error.message ?? "");
 }
 
 export function dbFail(error: { code?: string; message?: string }): never {

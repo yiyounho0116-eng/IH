@@ -10,8 +10,8 @@ export default function DatabaseSetupPage() {
         <Brand />
         <Card>
           <CardHeader>
-            <CardTitle>데이터베이스 설정이 아직 안 되어 있습니다</CardTitle>
-            <CardDescription>Supabase에 앱이 쓰는 표(테이블)가 없습니다. 설정 SQL을 한 번 실행하면 해결됩니다.</CardDescription>
+            <CardTitle>데이터베이스 설정을 마무리해 주세요</CardTitle>
+            <CardDescription>Supabase에 앱이 쓰는 표(테이블)가 없거나, 앱이 표를 읽을 권한이 없습니다. 설정 SQL을 실행하면 해결됩니다.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <ol className="list-decimal space-y-2 pl-5">
