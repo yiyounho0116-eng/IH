@@ -1,0 +1,31 @@
+const { chromium } = require("playwright");
+(async () => {
+  const b = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--use-file-for-fake-audio-capture=/tmp/fake-voice.wav"] });
+  const ctx = await b.newContext({ permissions: ["microphone"] });
+  const p = await ctx.newPage(); p.setDefaultTimeout(30000); const S = (n) => console.log("step", n);
+  const errs = []; p.on("console", (m) => m.type() === "error" && errs.push(m.text()));
+  await p.goto("http://localhost:3002/login");
+  await p.getByRole("button", { name: "처음이신가요? 계정 만들기" }).click();
+  await p.fill("#email", `nokey${Date.now()}@example.com`); await p.fill("#password", "password1234");
+  await p.getByRole("button", { name: "계정 만들기" }).click(); await p.waitForURL(/settings/);
+  S(1); await p.getByText("미설정").first().waitFor(); S(2);
+  await p.goto("http://localhost:3002/practice/session?q=cafe-d");
+  await p.getByText("서버에 OpenAI API 키가 설정되지 않아").waitFor();
+  await p.getByRole("button", { name: "녹음 시작" }).click(); await p.waitForTimeout(4000);
+  await p.getByRole("button", { name: "녹음 중지" }).click();
+  await p.getByRole("button", { name: "제출하고 음성 인식" }).click();
+  S(3); await p.getByText("녹음은 저장되었습니다").waitFor(); S(4);
+  await p.screenshot({ path: "./test-results/13-no-openai-key.png", fullPage: true });
+  await p.goto("http://localhost:3002/feedback");
+  await p.waitForTimeout(3000); console.log("FEEDBACK:", (await p.locator("main").innerText()).slice(0, 500)); if (!(await p.locator("main").innerText()).includes("평가 대기 중인 답변")) throw new Error("pending card missing");
+  // permission denied path
+  const b2 = await chromium.launch({ executablePath: "/usr/bin/google-chrome" });
+  const c2 = await b2.newContext({ storageState: await ctx.storageState() });
+  const p2 = await c2.newPage();
+  await p2.goto("http://localhost:3002/practice/session?q=cafe-d");
+  await p2.getByRole("button", { name: "녹음 시작" }).click();
+  await p2.getByText(/마이크 권한이 거부|마이크를 찾지 못|이 브라우저는 녹음을/).waitFor();
+  console.log("mic-denied message:", await p2.getByRole("alert").first().innerText());
+  console.log("OK no-key + denied paths; console errors:", errs.filter(e => !e.includes("503")).length, errs);
+  await b.close();
+})().catch((e) => { console.log("FAIL", e.message.split("\n")[0]); process.exit(1); });
