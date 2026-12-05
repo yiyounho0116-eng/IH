@@ -6,7 +6,7 @@ import { generateScript } from "@/features/learning/script";
 import { ScriptInputSchema } from "@/features/learning/script-schema";
 import type { Json } from "@/types/database";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 /** Mixed English/Korean written answer → IH-level script, saved as "내 스크립트". */
 export async function POST(request: Request) {

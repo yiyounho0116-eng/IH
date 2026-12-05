@@ -32,7 +32,7 @@ export async function generatePersonalized(experience: string, templateId?: stri
     2,
   );
   const model = serverEnv.evalModel;
-  const json = await generateJson({ model, system: PERSONALIZE_SYSTEM, prompt, schema: SCHEMA, temperature: 0.4 });
+  const json = await generateJson({ model, system: PERSONALIZE_SYSTEM, prompt, schema: SCHEMA, temperature: 0.4, thinking: "low" });
   const checked = PersonalizedSchema.safeParse(json);
   if (!checked.success) throw new ApiError(502, "AI_INVALID", "AI 결과 형식이 올바르지 않습니다. 다시 시도해 주세요.");
   return { result: cleanPersonalized(checked.data), model };

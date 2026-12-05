@@ -38,7 +38,7 @@ export async function generateScript(question: Question, draft: string): Promise
     2,
   );
   const model = serverEnv.evalModel;
-  const json = await generateJson({ model, system: SCRIPT_SYSTEM, prompt, schema: SCHEMA, temperature: 0.3 });
+  const json = await generateJson({ model, system: SCRIPT_SYSTEM, prompt, schema: SCHEMA, temperature: 0.3, thinking: "low" });
   const checked = ScriptSchema.safeParse(json);
   if (!checked.success) throw new ApiError(502, "AI_INVALID", "AI 결과 형식이 올바르지 않습니다. 다시 시도해 주세요.");
   return { result: cleanScript(checked.data), model };

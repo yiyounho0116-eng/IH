@@ -15,7 +15,10 @@ export class ClientApiError extends Error {
 async function parse<T>(res: Response): Promise<T> {
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new ClientApiError(res.status, data?.error ?? { code: "HTTP_" + res.status, message: "요청에 실패했습니다." });
+    throw new ClientApiError(res.status, data?.error ?? {
+      code: "HTTP_" + res.status,
+      message: res.status === 504 ? "서버 응답 시간이 초과됐어요. 잠시 후 다시 시도해 주세요. (오류 504)" : `요청에 실패했습니다. (오류 ${res.status})`,
+    });
   }
   return data as T;
 }

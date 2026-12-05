@@ -1,5 +1,5 @@
 import "server-only";
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, type ThinkingLevel } from "@google/genai";
 import { z } from "zod";
 import { serverEnv } from "./env";
 import { ApiError } from "./errors";
@@ -12,7 +12,7 @@ export function getGemini(): GoogleGenAI {
   }
   client ??= new GoogleGenAI({
     apiKey: serverEnv.geminiApiKey,
-    httpOptions: { timeout: 120_000, ...(serverEnv.geminiBaseUrl ? { baseUrl: serverEnv.geminiBaseUrl } : {}) },
+    httpOptions: { timeout: 110_000, ...(serverEnv.geminiBaseUrl ? { baseUrl: serverEnv.geminiBaseUrl } : {}) },
   });
   return client;
 }
@@ -37,7 +37,7 @@ export function toGeminiSchema(schema: z.ZodType): JsonSchema {
 }
 
 /** One structured-output call. Returns parsed JSON; the caller must validate it. */
-export async function generateJson(args: { model: string; system: string; prompt: string; schema: JsonSchema; temperature?: number }): Promise<unknown> {
+export async function generateJson(args: { model: string; system: string; prompt: string; schema: JsonSchema; temperature?: number; thinking?: "minimal" | "low" | "medium" | "high" }): Promise<unknown> {
   const response = await getGemini().models.generateContent({
     model: args.model,
     contents: [{ role: "user", parts: [{ text: args.prompt }] }],
@@ -46,6 +46,7 @@ export async function generateJson(args: { model: string; system: string; prompt
       responseMimeType: "application/json",
       responseJsonSchema: args.schema,
       temperature: args.temperature ?? 0.3,
+      ...(args.thinking ? { thinkingConfig: { thinkingLevel: args.thinking as ThinkingLevel } } : {}),
     },
   });
   const text = response.text;

@@ -5,7 +5,7 @@ import { generatePersonalized } from "@/features/learning/personalize";
 import { PersonalizeInputSchema } from "@/features/learning/personalize-schema";
 import type { Json } from "@/types/database";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 /** Turns the learner's Korean description of their own experience into study sentences. */
 export async function POST(request: Request) {
