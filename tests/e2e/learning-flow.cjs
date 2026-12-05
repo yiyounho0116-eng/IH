@@ -150,16 +150,19 @@ const step = async (name, fn) => {
     await page.getByLabel("내 답변 (영어 + 한국어)").fill("I like 우리 집 근처 카페. It is small but 분위기가 조용해서 좋아요. I usually go there 주말 아침에 and read a book.");
     await page.getByText(/한국어 비율 약 \d+%/).waitFor();
     await page.getByRole("button", { name: "IH 영어로 바꾸기" }).click();
-    await page.locator("ol").getByText("It's small, but the atmosphere is really quiet, so I love it.", { exact: true }).waitFor({ timeout: 60000 });
+    await page.locator("section").getByText("It's small, but the atmosphere is really quiet, so I love it.", { exact: true }).waitFor({ timeout: 60000 });
     await page.getByText("내 스크립트에 저장됨").waitFor();
-    await page.getByText("한국어로 쓴 부분은 이렇게 말해요").waitFor();
-    await page.getByText("내 영어를 이렇게 고쳤어요").waitFor();
+    await page.getByText(/예상 답변 시간: 약/).waitFor();
+    await page.getByText("2. 핵심 수정 포인트").waitFor();
+    await page.getByRole("cell", { name: "분위기가 조용해서 좋아요" }).waitFor();
+    await page.getByText("3. 꼭 익혀둘 표현").waitFor();
+    await page.getByText("Atmosphere", { exact: true }).first().waitFor();
     await page.getByText(/직접 채워서 말하세요: 카페 이름/).waitFor();
     await page.getByRole("button", { name: "따라 말하기" }).first().click();
     await page.screenshot({ path: `${SHOTS}/L11-practice-script.png`, fullPage: true });
     await page.getByRole("button", { name: /스크립트 익혔어요, 녹음하러 가기/ }).click();
     await page.getByText("내 스크립트 보기").click();
-    await page.locator("details span", { hasText: "I usually go there on weekend mornings and read a book." }).waitFor();
+    await page.locator("details p", { hasText: "I usually go there on weekend mornings and read a book." }).waitFor();
     await page.getByRole("button", { name: "녹음 시작" }).waitFor();
     await page.screenshot({ path: `${SHOTS}/L12-practice-record.png`, fullPage: true });
     // A saved script reopens on the script step.

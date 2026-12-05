@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MY_SURVEY_PRESET, QUESTIONS, SURVEY_TOPICS } from "@/features/questions/data";
 import { buildMockTest } from "@/features/mock-test/build";
-import { cleanScript, koreanRatio } from "@/features/learning/script-schema";
+import { cleanScript, koreanRatio, scriptParagraphs, speakingSeconds } from "@/features/learning/script-schema";
 
 describe("survey topics", () => {
   it("includes all 12 topics of the learner's survey plan", () => {
@@ -42,7 +42,8 @@ describe("script helpers", () => {
 
   it("drops empty sentences and caps lists", () => {
     const r = cleanScript({
-      script: [{ en: " ", ko: "" }, ...Array.from({ length: 20 }, (_, i) => ({ en: `S${i}`, ko: "" }))],
+      outline: [{ label: "Intro", ko: "" }, { label: "End", ko: "" }],
+      script: [{ en: " ", ko: "", part: 0 }, ...Array.from({ length: 40 }, (_, i) => ({ en: `S${i}`, ko: "", part: i < 20 ? 0 : 9 }))],
       korean_parts: [],
       corrections: [],
       key_expressions: [],
@@ -50,8 +51,19 @@ describe("script helpers", () => {
       missing_info: [],
       tips: ["a", "b", "c", "d"],
     });
-    expect(r.script).toHaveLength(16);
+    expect(r.script).toHaveLength(30);
     expect(r.script[0].en).toBe("S0");
+    expect(r.script[29].part).toBe(1);
+    const paras = scriptParagraphs(r);
+    expect(paras.map((p) => [p.label, p.sentences.length])).toEqual([["Intro", 20], ["End", 10]]);
     expect(r.tips).toHaveLength(3);
+  });
+
+  it("estimates speaking time and accepts old saved scripts", () => {
+    expect(speakingSeconds(Array.from({ length: 240 }, () => "word").join(" "))).toEqual({ min: 100, max: 120 });
+    const old = cleanScript({ script: [{ en: "Hi.", ko: "안녕" }], corrections: [], key_expressions: [], kept_facts: [], missing_info: [], tips: [] } as never);
+    expect(old.outline).toEqual([]);
+    expect(old.script[0].part).toBe(0);
+    expect(scriptParagraphs(old)).toHaveLength(1);
   });
 });

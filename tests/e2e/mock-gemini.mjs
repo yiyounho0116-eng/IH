@@ -40,15 +40,21 @@ function evaluationFor(prompt) {
 
 function scriptResult() {
   return {
+    outline: [
+      { label: "Introduction", ko: "집 근처 좋아하는 카페 소개" },
+      { label: "Atmosphere", ko: "작지만 조용한 분위기" },
+      { label: "Routine", ko: "주말 아침에 책 읽기" },
+      { label: "Conclusion", ko: "동네에서 제일 좋아하는 곳" },
+    ],
     script: [
-      { en: "I'd like to tell you about my favorite cafe near my house.", ko: "우리 집 근처에 있는 제가 제일 좋아하는 카페에 대해 말씀드릴게요." },
-      { en: "It's small, but the atmosphere is really quiet, so I love it.", ko: "작지만 분위기가 정말 조용해서 정말 좋아요." },
-      { en: "I usually go there on weekend mornings and read a book.", ko: "보통 주말 아침에 가서 책을 읽어요." },
-      { en: "That's why it's my favorite place in my neighborhood.", ko: "그래서 거기가 우리 동네에서 제일 좋아하는 곳이에요." },
+      { en: "I'd like to tell you about my favorite cafe near my house.", ko: "우리 집 근처에 있는 제가 제일 좋아하는 카페에 대해 말씀드릴게요.", part: 0 },
+      { en: "It's small, but the atmosphere is really quiet, so I love it.", ko: "작지만 분위기가 정말 조용해서 정말 좋아요.", part: 1 },
+      { en: "I usually go there on weekend mornings and read a book.", ko: "보통 주말 아침에 가서 책을 읽어요.", part: 2 },
+      { en: "That's why it's my favorite place in my neighborhood.", ko: "그래서 거기가 우리 동네에서 제일 좋아하는 곳이에요.", part: 3 },
     ],
     korean_parts: [{ korean: "우리 집 근처 카페", english: "my favorite cafe near my house" }, { korean: "분위기가 조용해서 좋아요", english: "the atmosphere is really quiet, so I love it" }],
-    corrections: [{ original: "It is small but", improved: "It's small, but", reason: "말할 때는 줄임말이 자연스럽고, but 앞에 쉼표를 넣어요." }],
-    key_expressions: [{ en: "The atmosphere is really quiet.", ko: "분위기가 정말 조용해요." }],
+    corrections: [{ original: "It is small but", improved: "It's small, but", reason: "말할 때는 줄임말이 자연스러움" }],
+    key_expressions: [{ en: "I'd like to tell you about ~", ko: "~에 대해 이야기해 볼게요" }, { en: "That's why ~", ko: "그래서 ~예요" }],
     kept_facts: ["집 근처 카페", "작다", "조용한 분위기", "주말 아침에 책 읽기"],
     missing_info: ["카페 이름"],
     tips: ["카페에서 주로 마시는 음료를 한 문장 더해 보세요."],

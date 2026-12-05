@@ -3,7 +3,7 @@ import type { ServerSupabase } from "@/lib/supabase/server";
 import { dbFail } from "@/features/data/records";
 import type { LearningItem, LearningKind } from "./progress";
 import type { Personalized } from "./personalize-schema";
-import type { ScriptResult } from "./script-schema";
+import { cleanScript, type ScriptResult } from "./script-schema";
 
 /** All Learning Mode records of the signed-in user (RLS limits rows to the owner). */
 export async function loadLearningItems(supabase: ServerSupabase): Promise<LearningItem[]> {
@@ -55,7 +55,7 @@ export async function loadScripts(supabase: ServerSupabase, opts: { questionId?:
   return rows
     .flatMap((r) => {
       const d = r.data as { questionId?: string; draft?: string; result?: ScriptResult } | null;
-      return d?.result && d.questionId ? [{ id: r.item_id, questionId: d.questionId, draft: d.draft ?? "", result: d.result, createdAt: r.created_at }] : [];
+      return d?.result && d.questionId ? [{ id: r.item_id, questionId: d.questionId, draft: d.draft ?? "", result: cleanScript(d.result), createdAt: r.created_at }] : [];
     })
     .slice(0, opts.limit ?? 20);
 }

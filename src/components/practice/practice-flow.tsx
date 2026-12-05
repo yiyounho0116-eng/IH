@@ -11,7 +11,7 @@ import { QuestionCard } from "@/components/practice/question-card";
 import { PracticeSession } from "@/components/practice/practice-session";
 import { ScriptView } from "@/components/learning/script-writer";
 import { apiFetch, ClientApiError } from "@/features/recording/upload";
-import { koreanRatio, type ScriptResult } from "@/features/learning/script-schema";
+import { koreanRatio, scriptParagraphs, type ScriptResult } from "@/features/learning/script-schema";
 import type { SavedScript } from "@/features/learning/records";
 import type { Question } from "@/features/questions/data";
 import { cn } from "@/lib/utils";
@@ -160,14 +160,17 @@ export function PracticeFlow({
               <span className="text-muted-foreground ml-auto text-xs group-open:hidden">펼치기</span>
               <span className="text-muted-foreground ml-auto hidden text-xs group-open:inline">접기</span>
             </summary>
-            <div className="space-y-1.5 border-t px-4 py-3">
-              {current.result.script.map((s, i) => (
-                <p key={i}>
-                  <span className="block text-sm" lang="en">
-                    {s.en}
-                  </span>
-                  <span className="text-muted-foreground block text-xs">{s.ko}</span>
-                </p>
+            <div className="space-y-3 border-t px-4 py-3">
+              {current.result.outline.length > 0 && (
+                <p className="text-muted-foreground text-xs">순서: {current.result.outline.map((o) => o.label).join(" → ")}</p>
+              )}
+              {scriptParagraphs(current.result).map((p, i) => (
+                <div key={i}>
+                  <p className="text-sm leading-relaxed" lang="en">
+                    {p.sentences.map((s) => s.en).join(" ")}
+                  </p>
+                  <p className="text-muted-foreground text-xs">{p.sentences.map((s) => s.ko).join(" ")}</p>
+                </div>
               ))}
             </div>
           </details>
