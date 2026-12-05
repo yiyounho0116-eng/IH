@@ -15,6 +15,7 @@ const step = async (name, fn) => {
     args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--use-file-for-fake-audio-capture=/tmp/fake-voice.wav", "--autoplay-policy=no-user-gesture-required"],
   });
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, permissions: ["microphone"], acceptDownloads: true });
+  await ctx.addInitScript({ path: require("path").join(__dirname, "fake-speech.js") });
   const page = await ctx.newPage();
   page.on("console", (m) => { if (m.type() === "error") consoleErrors.push(`${page.url()} :: ${m.text()}`); });
   page.on("pageerror", (e) => consoleErrors.push(`${page.url()} :: pageerror ${e.message}`));
@@ -76,7 +77,7 @@ const step = async (name, fn) => {
     console.log("  playback duration", dur);
     await page.getByRole("link", { name: "기기에 저장" }).waitFor();
     await page.getByRole("button", { name: "다시 녹음" }).waitFor();
-    await page.getByRole("button", { name: "제출하고 음성 인식" }).click();
+    await page.getByRole("button", { name: "제출하기" }).click();
     await page.getByLabel("인식된 답변").waitFor();
     const text = await page.getByLabel("인식된 답변").inputValue();
     if (!text.includes("apartment")) throw new Error("transcript missing");
@@ -106,7 +107,7 @@ const step = async (name, fn) => {
     await page.getByRole("button", { name: "녹음 시작" }).click();
     await page.waitForTimeout(5000);
     await page.getByRole("button", { name: "녹음 중지" }).click();
-    await page.getByRole("button", { name: "제출하고 음성 인식" }).click();
+    await page.getByRole("button", { name: "제출하기" }).click();
     await page.getByLabel("인식된 답변").waitFor();
     await page.getByRole("button", { name: "이 답변으로 AI 평가 받기" }).click();
     await page.waitForURL((u) => /\/feedback\/[0-9a-f-]{36}/.test(u.pathname) && !u.pathname.endsWith(answerId), { timeout: 60000 });

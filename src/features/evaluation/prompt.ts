@@ -3,7 +3,7 @@ import type { SpeechMetrics } from "@/features/recording/types";
 import type { TextMetrics } from "./schema";
 import { WEAKNESS_META, type WeaknessTag } from "./weakness";
 
-export const PROMPT_VERSION = "2026-12-05.1";
+export const PROMPT_VERSION = "2026-12-05.2";
 
 const TYPE_CRITERIA: Record<QuestionType, string> = {
   self_intro: "Natural self-introduction about daily life, work/study and interests. Do not reward memorised-sounding lists.",
@@ -33,8 +33,8 @@ Principles you MUST follow:
 5. Do not give a high score for length alone. A long but repetitive or off-topic answer must not score high.
 6. This is an AI practice estimate, not an official OPIc rating. Never state or imply an official grade or that the learner will pass.
 7. If speech_metrics is null, do NOT judge speaking rate, pauses or silence. Judge fluency only from what the transcript shows (fillers, restarts, sentence flow) and say so in score_rationale.fluency. Lower confidence accordingly.
-8. The transcript comes from speech recognition and may contain recognition errors; if a likely error (not a learner mistake) is suspected, do not penalise it and mention it in confidence.reason.
-9. Fillers: only count fillers that actually appear in the transcript.
+8. The transcript comes from the browser's built-in speech recognition (and the learner may have fixed misheard words). It may contain recognition errors, and it tends to drop fillers (um, uh) and may smooth small grammar slips. If a likely recognition error (not a learner mistake) is suspected, do not penalise it and mention it in confidence.reason.
+9. Fillers: only count fillers that actually appear in the transcript. Never claim the learner used few fillers just because none appear; the recogniser often removes them.
 
 Weakness tags (use only when there is evidence in the transcript; quote the evidence):
 ${Object.entries(WEAKNESS_META).map(([tag, m]) => `- ${tag}: ${m.label}`).join("\n")}

@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MAX_RECORDING_SEC } from "@/features/recording/validation";
+import { createLiveTranscriber, type SttIssue } from "@/features/recording/speech-recognition";
 
-export type RecorderStatus = "idle" | "requesting" | "recording" | "stopped" | "error";
+export type RecorderStatus = "idle" | "requesting" | "recording" | "finishing" | "stopped" | "error";
 export type RecorderErrorCode = "unsupported" | "permission_denied" | "no_device" | "device_busy" | "recorder_error" | "empty";
 
 const ERROR_MESSAGES: Record<RecorderErrorCode, string> = {
@@ -22,8 +23,16 @@ function pickMimeType(): string | undefined {
   return PREFERRED_TYPES.find((t) => MediaRecorder.isTypeSupported(t));
 }
 
-export function useRecorder(opts: { maxSec?: number } = {}) {
+/**
+ * Microphone recording with MediaRecorder. With `transcribe`, the browser's built-in
+ * speech recognition runs alongside and its transcript is ready when status becomes "stopped".
+ */
+export function useRecorder(opts: { maxSec?: number; transcribe?: boolean } = {}) {
   const maxSec = opts.maxSec ?? MAX_RECORDING_SEC;
+  const transcribe = opts.transcribe ?? false;
+  const [transcript, setTranscript] = useState("");
+  const [sttIssue, setSttIssue] = useState<SttIssue | null>(null);
+  const transcriberRef = useRef<ReturnType<typeof createLiveTranscriber> | null>(null);
   const [status, setStatus] = useState<RecorderStatus>("idle");
   const [elapsed, setElapsed] = useState(0);
   const [blob, setBlob] = useState<Blob | null>(null);
@@ -38,6 +47,8 @@ export function useRecorder(opts: { maxSec?: number } = {}) {
   const durationRef = useRef(0);
 
   const releaseStream = useCallback(() => {
+    transcriberRef.current?.abort();
+    transcriberRef.current = null;
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
     if (timerRef.current) clearInterval(timerRef.current);
@@ -68,6 +79,8 @@ export function useRecorder(opts: { maxSec?: number } = {}) {
     setUrl(null);
     setBlob(null);
     setElapsed(0);
+    setTranscript("");
+    setSttIssue(null);
     setStatus("requesting");
     let stream: MediaStream;
     try {
@@ -94,8 +107,19 @@ export function useRecorder(opts: { maxSec?: number } = {}) {
       if (ev.data.size > 0) chunksRef.current.push(ev.data);
     };
     rec.onerror = () => fail("recorder_error");
-    rec.onstop = () => {
+    rec.onstop = async () => {
       durationRef.current = (performance.now() - startedAtRef.current) / 1000;
+      const transcriber = transcriberRef.current;
+      transcriberRef.current = null;
+      if (timerRef.current) clearInterval(timerRef.current);
+      timerRef.current = null;
+      if (transcriber) {
+        setStatus("finishing");
+        const stt = await transcriber.finish();
+        if (recorderRef.current !== rec) return; // reset or restarted meanwhile
+        setTranscript(stt.transcript);
+        setSttIssue(stt.issue);
+      }
       releaseStream();
       const type = rec.mimeType || mimeType || "audio/webm";
       const out = new Blob(chunksRef.current, { type });
@@ -110,6 +134,11 @@ export function useRecorder(opts: { maxSec?: number } = {}) {
     };
     recorderRef.current = rec;
     rec.start(1000);
+    if (transcribe) {
+      const transcriber = createLiveTranscriber();
+      transcriberRef.current = transcriber;
+      if (transcriber.supported) transcriber.start();
+    }
     startedAtRef.current = performance.now();
     setStatus("recording");
     timerRef.current = setInterval(() => {
@@ -117,20 +146,27 @@ export function useRecorder(opts: { maxSec?: number } = {}) {
       setElapsed(sec);
       if (sec >= maxSec) stop();
     }, 200);
-  }, [fail, maxSec, releaseStream, stop, url]);
+  }, [fail, maxSec, releaseStream, stop, transcribe, url]);
 
   const reset = useCallback(() => {
-    stop();
+    const rec = recorderRef.current;
+    recorderRef.current = null;
+    if (rec && rec.state !== "inactive") {
+      rec.onstop = null;
+      rec.stop();
+    }
     releaseStream();
+    setTranscript("");
+    setSttIssue(null);
     if (url) URL.revokeObjectURL(url);
     setUrl(null);
     setBlob(null);
     setElapsed(0);
     setError(null);
     setStatus("idle");
-  }, [releaseStream, stop, url]);
+  }, [releaseStream, url]);
 
   useEffect(() => () => releaseStream(), [releaseStream]);
 
-  return { status, elapsed, blob, url, error, maxSec, start, stop, reset };
+  return { status, elapsed, blob, url, error, maxSec, transcript, sttIssue, start, stop, reset };
 }

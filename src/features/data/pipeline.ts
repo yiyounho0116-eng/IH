@@ -1,7 +1,5 @@
 import "server-only";
-import { toFile } from "openai";
-import { getOpenAI, ApiError } from "@/lib/server/openai";
-import { serverEnv } from "@/lib/server/env";
+import { ApiError } from "@/lib/server/errors";
 import type { ServerSupabase } from "@/lib/supabase/server";
 import { computeTextMetrics } from "@/features/evaluation/text-metrics";
 import { evaluateAnswer } from "@/features/evaluation/evaluate";
@@ -22,39 +20,6 @@ export async function getOwnAnswer(supabase: ServerSupabase, answerId: string) {
   return data;
 }
 
-/** Speech-to-text for a stored recording. Updates answer status. */
-export async function transcribeStoredAnswer(supabase: ServerSupabase, answerId: string, audio?: Blob) {
-  const answer = await getOwnAnswer(supabase, answerId);
-  if (!answer.audio_path) throw new ApiError(400, "NO_AUDIO", "저장된 녹음 파일이 없습니다.");
-
-  await supabase.from("answers").update({ status: "transcribing", error_message: null }).eq("id", answerId);
-  try {
-    let blob = audio;
-    if (!blob) {
-      const { data, error } = await supabase.storage.from(RECORDINGS_BUCKET).download(answer.audio_path);
-      if (error || !data) throw new ApiError(502, "STORAGE_DOWNLOAD_FAILED", "저장된 녹음 파일을 불러오지 못했습니다.");
-      blob = data;
-    }
-    const openai = getOpenAI();
-    const filename = answer.audio_path.split("/").pop() ?? "answer.webm";
-    const file = await toFile(blob, filename, { type: answer.mime_type ?? "audio/webm" });
-    const result = await openai.audio.transcriptions.create({
-      file,
-      model: serverEnv.transcribeModel,
-      language: "en",
-      prompt: `A Korean learner of English is answering this speaking-test question: "${answer.question_text}". Transcribe exactly what is said, keeping grammar mistakes, repetitions and fillers such as um and uh. Do not correct the speaker.`,
-    });
-    const transcript = (result.text ?? "").trim();
-    if (!transcript) throw new ApiError(422, "EMPTY_TRANSCRIPT", "음성에서 영어 발화를 인식하지 못했습니다. 마이크와 녹음 상태를 확인하고 다시 녹음해 주세요.");
-    await supabase.from("answers").update({ status: "transcribed", transcript, transcript_edited: false }).eq("id", answerId);
-    return { transcript };
-  } catch (err) {
-    const message = err instanceof ApiError ? err.message : "음성 인식에 실패했습니다.";
-    await supabase.from("answers").update({ status: "stt_failed", error_message: message }).eq("id", answerId);
-    throw err;
-  }
-}
-
 /** Evaluate a transcribed answer and store the result. */
 export async function evaluateStoredAnswer(
   supabase: ServerSupabase,
@@ -71,7 +36,7 @@ export async function evaluateStoredAnswer(
       await supabase.from("answers").update({ transcript, transcript_edited: true }).eq("id", answerId);
     }
   }
-  if (!transcript) throw new ApiError(400, "NO_TRANSCRIPT", "평가할 전사문이 없습니다. 먼저 음성 인식을 완료해 주세요.");
+  if (!transcript) throw new ApiError(400, "NO_TRANSCRIPT", "평가할 답변 텍스트가 없습니다. 음성이 인식되지 않았다면 직접 입력하거나 다시 녹음해 주세요.");
   if (transcript.length > 6000) throw new ApiError(400, "TRANSCRIPT_TOO_LONG", "전사문이 너무 깁니다.");
 
   await supabase.from("answers").update({ status: "evaluating", error_message: null }).eq("id", answerId);

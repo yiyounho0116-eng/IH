@@ -58,7 +58,7 @@ async function DetailContent({ params }: { params: PageProps<"/feedback/[answerI
           canRetry
         />
       ) : (
-        <PendingAnswer answerId={answer.id} status={answer.status} transcript={answer.transcript} errorMessage={answer.error_message} />
+        <PendingAnswer answerId={answer.id} mode={answer.mode} status={answer.status} transcript={answer.transcript} errorMessage={answer.error_message} />
       )}
     </>
   );

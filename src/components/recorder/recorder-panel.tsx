@@ -57,7 +57,8 @@ export function RecorderPanel({
               <span className="bg-destructive size-2 rounded-full" aria-hidden /> 녹음 중
             </span>
           )}
-          {status === "stopped" && "녹음이 끝났습니다. 들어보고 제출하거나 다시 녹음하세요."}
+          {status === "finishing" && "받아 적은 내용을 정리하는 중..."}
+          {status === "stopped" && (allowPlayback ? "녹음이 끝났습니다. 들어보고 제출하거나 다시 녹음하세요." : "녹음이 끝났습니다. 저장하거나 다시 녹음하세요.")}
         </p>
       </div>
 

@@ -12,6 +12,8 @@ import { Badge } from "@/components/ui/badge";
 import { QuestionCard } from "./question-card";
 import { RecorderPanel } from "@/components/recorder/recorder-panel";
 import { useRecorder } from "@/hooks/use-recorder";
+import { useSpeechSupport } from "@/hooks/use-speech-support";
+import { STT_ISSUE_MESSAGES, type SttIssue } from "@/features/recording/speech-recognition";
 import { analyzeSpeech } from "@/features/recording/audio-analysis";
 import { validateAudio } from "@/features/recording/validation";
 import { apiFetch, ClientApiError, uploadAnswer } from "@/features/recording/upload";
@@ -22,14 +24,16 @@ type Phase = "record" | "uploading" | "transcribed" | "evaluating";
 export function PracticeSession({
   question,
   retryOf,
-  sttAvailable,
+  aiAvailable,
 }: {
   question: Question;
   retryOf: { id: string; total: number | null } | null;
-  sttAvailable: boolean;
+  aiAvailable: boolean;
 }) {
   const router = useRouter();
-  const recorder = useRecorder();
+  const recorder = useRecorder({ transcribe: true });
+  const speechSupported = useSpeechSupport();
+  const [sttNote, setSttNote] = useState<SttIssue | null>(null);
   const [phase, setPhase] = useState<Phase>("record");
   const [transcript, setTranscript] = useState("");
   const [originalTranscript, setOriginalTranscript] = useState("");
@@ -56,39 +60,16 @@ export function PracticeSession({
         durationSec,
         speechMetrics,
         retryOf: retryOf?.id,
+        transcript: recorder.transcript,
       });
       setTranscript(res.transcript ?? "");
       setOriginalTranscript(res.transcript ?? "");
+      setSttNote(res.transcript ? null : recorder.sttIssue ?? "empty");
       setPhase("transcribed");
     } catch (err) {
       setPhase("record");
       const e = err instanceof ClientApiError ? err : null;
-      if (e?.body.code === "OPENAI_NOT_CONFIGURED") {
-        setError({ message: e.body.message, saved: true });
-        return;
-      }
-      if (e?.body.saved && e.body.answerId) {
-        // Audio is stored: retry only the speech-to-text step.
-        setError({ message: e.body.message, saved: true, retry: retryTranscribe });
-        return;
-      }
       setError({ message: e?.body.message ?? "업로드에 실패했습니다.", retry: e?.retryable !== false ? submitRecording : undefined });
-    }
-  };
-
-  const retryTranscribe = async () => {
-    if (!answerIdRef.current) return;
-    setError(null);
-    setPhase("uploading");
-    try {
-      const res = await apiFetch<{ transcript: string }>(`/api/answers/${answerIdRef.current}/transcribe`, { method: "POST" });
-      setTranscript(res.transcript);
-      setOriginalTranscript(res.transcript);
-      setPhase("transcribed");
-    } catch (err) {
-      setPhase("record");
-      const e = err instanceof ClientApiError ? err : null;
-      setError({ message: e?.body.message ?? "음성 인식에 실패했습니다.", saved: true, retry: retryTranscribe });
     }
   };
 
@@ -120,6 +101,7 @@ export function PracticeSession({
     answerIdRef.current = null;
     setTranscript("");
     setOriginalTranscript("");
+    setSttNote(null);
     setError(null);
     setPhase("record");
     recorder.reset();
@@ -157,18 +139,23 @@ export function PracticeSession({
             {recorder.status === "stopped" && phase === "record" && (
               <div className="flex justify-center">
                 <Button size="lg" onClick={submitRecording}>
-                  <Send /> 제출하고 음성 인식
+                  <Send /> 제출하기
                 </Button>
               </div>
             )}
             {phase === "uploading" && (
               <p className="text-muted-foreground flex items-center justify-center gap-2 text-sm">
-                <Loader2 className="size-4 animate-spin" /> 녹음 파일을 저장하고 음성을 텍스트로 변환하는 중...
+                <Loader2 className="size-4 animate-spin" /> 녹음 파일을 저장하는 중...
               </p>
             )}
-            {!sttAvailable && phase === "record" && (
+            {!speechSupported && phase === "record" && (
               <Alert variant="warning">
-                <AlertDescription>서버에 OpenAI API 키가 설정되지 않아 녹음 저장까지만 동작합니다. 음성 인식과 AI 평가는 키 설정 후 사용할 수 있습니다.</AlertDescription>
+                <AlertDescription>{STT_ISSUE_MESSAGES.unsupported} 지금 브라우저에서도 녹음은 되고, 제출 후 답변을 직접 입력하면 평가받을 수 있습니다.</AlertDescription>
+              </Alert>
+            )}
+            {!aiAvailable && phase === "record" && (
+              <Alert variant="warning">
+                <AlertDescription>서버에 Gemini API 키가 설정되지 않아 AI 평가는 할 수 없습니다. 녹음 저장과 음성 인식은 동작합니다.</AlertDescription>
               </Alert>
             )}
           </CardContent>
@@ -201,9 +188,14 @@ export function PracticeSession({
           <CardContent className="space-y-3">
             {phase === "transcribed" || phase === "evaluating" ? (
               <>
-                <Textarea value={transcript} onChange={(e) => setTranscript(e.target.value)} rows={10} disabled={phase === "evaluating"} aria-label="인식된 답변" />
+                {sttNote && (
+                  <Alert variant="warning">
+                    <AlertDescription>{STT_ISSUE_MESSAGES[sttNote]} 아래 칸에 말한 내용을 영어로 직접 입력하거나, 다시 녹음해 주세요.</AlertDescription>
+                  </Alert>
+                )}
+                <Textarea value={transcript} onChange={(e) => setTranscript(e.target.value)} rows={10} disabled={phase === "evaluating"} aria-label="인식된 답변" placeholder={sttNote ? "I usually go to the park near my house..." : undefined} />
                 <div className="flex flex-wrap gap-2">
-                  <Button onClick={evaluate} disabled={phase === "evaluating" || !transcript.trim()}>
+                  <Button onClick={evaluate} disabled={phase === "evaluating" || !transcript.trim() || !aiAvailable}>
                     {phase === "evaluating" ? <Loader2 className="animate-spin" /> : <Sparkles />}
                     {phase === "evaluating" ? "AI가 평가하는 중..." : "이 답변으로 AI 평가 받기"}
                   </Button>

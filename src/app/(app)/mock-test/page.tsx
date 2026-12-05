@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { getUserAndProfile } from "@/features/data/records";
-import { isOpenAIConfigured } from "@/lib/server/env";
+import { isAIConfigured } from "@/lib/server/env";
 import type { MockReport } from "@/features/mock-test/report";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
@@ -26,7 +26,7 @@ async function MockContent() {
       <PageHeader title="실전 모의고사" description="실제 OPIc 진행 방식을 참고한 연습 환경입니다. 공식 시험과 같지 않으며 공식 등급을 제공하지 않습니다." />
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <MockSetup defaultTopics={profile?.survey_topics ?? []} defaultDifficulty={profile?.self_assessment_level ?? 4} sttAvailable={isOpenAIConfigured()} />
+          <MockSetup defaultTopics={profile?.survey_topics ?? []} defaultDifficulty={profile?.self_assessment_level ?? 4} aiAvailable={isAIConfigured()} />
         </div>
         <Card>
           <CardHeader>

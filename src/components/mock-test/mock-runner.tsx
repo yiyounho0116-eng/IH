@@ -12,6 +12,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { QuestionCard } from "@/components/practice/question-card";
 import { RecorderPanel } from "@/components/recorder/recorder-panel";
 import { useRecorder } from "@/hooks/use-recorder";
+import { useSpeechSupport } from "@/hooks/use-speech-support";
 import { analyzeSpeech } from "@/features/recording/audio-analysis";
 import { validateAudio } from "@/features/recording/validation";
 import { apiFetch, ClientApiError, uploadAnswer } from "@/features/recording/upload";
@@ -24,7 +25,8 @@ import { formatDuration } from "@/lib/utils";
  */
 export function MockRunner({ testId, questions, answeredIndexes, startedAt }: { testId: string; questions: MockQuestion[]; answeredIndexes: number[]; startedAt: string }) {
   const router = useRouter();
-  const recorder = useRecorder({ maxSec: 180 });
+  const recorder = useRecorder({ maxSec: 180, transcribe: true });
+  const speechSupported = useSpeechSupport();
   const [answered, setAnswered] = useState<Set<number>>(new Set(answeredIndexes));
   const firstOpen = questions.findIndex((_, i) => !answeredIndexes.includes(i));
   const [index, setIndex] = useState(firstOpen === -1 ? questions.length - 1 : firstOpen);
@@ -69,17 +71,12 @@ export function MockRunner({ testId, questions, answeredIndexes, startedAt }: { 
         speechMetrics,
         mockTestId: testId,
         questionIndex: index,
+        transcript: recorder.transcript,
       });
       setAnswered((prev) => new Set(prev).add(index));
       goNext();
     } catch (e) {
       const err = e instanceof ClientApiError ? e : null;
-      if (err?.body.saved) {
-        // Audio stored; speech-to-text will be retried when the test is submitted.
-        setAnswered((prev) => new Set(prev).add(index));
-        goNext();
-        return;
-      }
       setError(err?.body.message ?? "답변을 저장하지 못했습니다.");
     } finally {
       setSaving(false);
@@ -134,7 +131,17 @@ export function MockRunner({ testId, questions, answeredIndexes, startedAt }: { 
               <AlertDescription>이 문항은 이미 답변이 저장되었습니다. 다시 녹음하면 새 답변으로 바뀝니다.</AlertDescription>
             </Alert>
           )}
-          <RecorderPanel recorder={recorder} disabled={saving} allowPlayback={false} allowDownload={false} hint="질문을 듣고 준비되면 녹음을 시작하세요." />
+          {!speechSupported && (
+            <Alert variant="warning">
+              <AlertDescription>이 브라우저는 무료 음성 인식을 지원하지 않아 답변을 평가할 수 없습니다. Chrome이나 Edge에서 응시해 주세요.</AlertDescription>
+            </Alert>
+          )}
+          <RecorderPanel recorder={recorder} disabled={saving || !speechSupported} allowPlayback={false} allowDownload={false} hint="질문을 듣고 준비되면 녹음을 시작하세요." />
+          {recorder.status === "stopped" && !recorder.transcript && (
+            <Alert variant="warning">
+              <AlertDescription>음성이 인식되지 않았습니다. 다시 녹음해 주세요. 그대로 저장하면 이 문항은 평가되지 않습니다.</AlertDescription>
+            </Alert>
+          )}
           {error && (
             <Alert variant="destructive">
               <AlertDescription className="flex flex-wrap items-center gap-2">
@@ -148,7 +155,7 @@ export function MockRunner({ testId, questions, answeredIndexes, startedAt }: { 
             </Alert>
           )}
           <div className="flex flex-wrap justify-end gap-2">
-            {!isLast && recorder.status !== "recording" && (
+            {!isLast && recorder.status !== "recording" && recorder.status !== "finishing" && (
               <Button variant="ghost" onClick={goNext} disabled={saving}>
                 <SkipForward /> 건너뛰기
               </Button>
@@ -166,7 +173,7 @@ export function MockRunner({ testId, questions, answeredIndexes, startedAt }: { 
       <div className="flex justify-end">
         <Dialog>
           <DialogTrigger asChild>
-            <Button variant={isLast && answered.has(index) ? "default" : "outline"} disabled={answered.size === 0 || recorder.status === "recording" || saving}>
+            <Button variant={isLast && answered.has(index) ? "default" : "outline"} disabled={answered.size === 0 || recorder.status === "recording" || recorder.status === "finishing" || saving}>
               시험 종료 및 전체 제출
             </Button>
           </DialogTrigger>

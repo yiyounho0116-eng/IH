@@ -15,8 +15,8 @@ export default function SetupPage() {
             <p>프로젝트 루트의 <code className="bg-muted rounded px-1">.env.local</code> 파일에 아래 값을 넣고 개발 서버를 다시 시작하세요. 형식은 <code className="bg-muted rounded px-1">.env.example</code>에 있습니다.</p>
             <pre className="bg-muted overflow-x-auto rounded-md p-3 text-xs">{`NEXT_PUBLIC_SUPABASE_URL=...
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=...
-OPENAI_API_KEY=...   # 서버 전용`}</pre>
-            <p className="text-muted-foreground">OpenAI 키에는 NEXT_PUBLIC_ 접두사를 붙이지 마세요. 브라우저에 노출됩니다.</p>
+GEMINI_API_KEY=...   # 서버 전용`}</pre>
+            <p className="text-muted-foreground">Gemini 키에는 NEXT_PUBLIC_ 접두사를 붙이지 마세요. 브라우저에 노출됩니다.</p>
           </CardContent>
         </Card>
       </div>

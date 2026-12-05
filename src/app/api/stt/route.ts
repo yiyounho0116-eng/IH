@@ -2,13 +2,12 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/server/auth";
 import { handleRouteError, jsonError } from "@/lib/server/http";
-import { isOpenAIConfigured } from "@/lib/server/env";
 import { validateAudio, baseMimeType, extensionFor, MAX_AUDIO_BYTES } from "@/features/recording/validation";
 import { getQuestion } from "@/features/questions/data";
-import { RECORDINGS_BUCKET, transcribeStoredAnswer } from "@/features/data/pipeline";
+import { RECORDINGS_BUCKET } from "@/features/data/pipeline";
 import type { Json } from "@/types/database";
 
-export const maxDuration = 60;
+export const maxDuration = 30;
 
 const SpeechMetricsSchema = z
   .object({
@@ -27,11 +26,12 @@ const FieldsSchema = z.object({
   retryOf: z.uuid().optional(),
   mockTestId: z.uuid().optional(),
   questionIndex: z.coerce.number().int().min(0).max(30).optional(),
+  transcript: z.string().max(6000).default(""),
 });
 
 /**
- * Receives a recorded answer, stores it in Supabase Storage, creates the answer row
- * and runs speech-to-text on the server. The OpenAI key never leaves the server.
+ * Receives a recorded answer plus the transcript produced by the browser's built-in
+ * speech recognition, stores the audio in Supabase Storage and creates the answer row.
  */
 export async function POST(request: Request) {
   try {
@@ -53,9 +53,11 @@ export async function POST(request: Request) {
       retryOf: form.get("retryOf") || undefined,
       mockTestId: form.get("mockTestId") || undefined,
       questionIndex: form.get("questionIndex") ?? undefined,
+      transcript: form.get("transcript") ?? "",
     });
     if (!parsed.success) return jsonError(400, "INVALID_FIELDS", "요청 값이 올바르지 않습니다.");
     const f = parsed.data;
+    const transcript = f.transcript.replace(/\s+/g, " ").trim();
 
     let speechMetrics: z.infer<typeof SpeechMetricsSchema> = null;
     const rawMetrics = form.get("speechMetrics");
@@ -87,9 +89,9 @@ export async function POST(request: Request) {
     const audioPath = `${user.id}/${f.answerId}.${extensionFor(mime)}`;
 
     const { data: existing } = await supabase.from("answers").select("id, status, transcript").eq("id", f.answerId).maybeSingle();
-    if (existing && existing.transcript && existing.status !== "stt_failed") {
-      // Idempotent retry after a network error: the work is already done.
-      return NextResponse.json(mode === "mock" ? { answerId: f.answerId, status: existing.status } : { answerId: f.answerId, status: existing.status, transcript: existing.transcript });
+    if (existing && existing.status !== "uploaded" && existing.status !== "stt_failed" && existing.status !== "transcribed") {
+      // Already being evaluated or evaluated: the answer can no longer be replaced.
+      return NextResponse.json(mode === "mock" ? { answerId: f.answerId, status: existing.status } : { answerId: f.answerId, status: existing.status, transcript: existing.transcript ?? "" });
     }
 
     const upload = await supabase.storage.from(RECORDINGS_BUCKET).upload(audioPath, file, { contentType: mime, upsert: true });
@@ -113,23 +115,15 @@ export async function POST(request: Request) {
       duration_sec: Math.round(f.durationSec * 10) / 10,
       speech_metrics: speechMetrics as Json,
       retry_of: f.retryOf ?? null,
-      status: "uploaded",
+      transcript: transcript || null,
+      transcript_edited: false,
+      status: transcript ? "transcribed" : "stt_failed",
+      error_message: transcript ? null : "음성이 인식되지 않았습니다. 답변을 직접 입력하거나 다시 녹음해 주세요.",
     });
     if (rowError) throw rowError;
 
-    if (!isOpenAIConfigured()) {
-      return jsonError(503, "OPENAI_NOT_CONFIGURED", "녹음은 저장되었지만 서버에 OpenAI API 키가 없어 음성 인식을 할 수 없습니다.", { answerId: f.answerId, saved: true });
-    }
-
-    try {
-      const { transcript } = await transcribeStoredAnswer(supabase, f.answerId, file);
-      if (mode === "mock") return NextResponse.json({ answerId: f.answerId, status: "transcribed" });
-      return NextResponse.json({ answerId: f.answerId, status: "transcribed", transcript });
-    } catch (err) {
-      const res = handleRouteError(err);
-      const body = await res.json();
-      return NextResponse.json({ error: { ...body.error, answerId: f.answerId, saved: true } }, { status: res.status });
-    }
+    if (mode === "mock") return NextResponse.json({ answerId: f.answerId, status: transcript ? "transcribed" : "stt_failed" });
+    return NextResponse.json({ answerId: f.answerId, status: transcript ? "transcribed" : "stt_failed", transcript });
   } catch (err) {
     return handleRouteError(err);
   }

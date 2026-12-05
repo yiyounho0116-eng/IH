@@ -1,6 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import { ApiError } from "./openai";
+import { ApiError } from "./errors";
 
 /** For Route Handlers: returns the signed-in user and client, or throws 401. */
 export async function requireUser() {

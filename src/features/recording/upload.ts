@@ -43,6 +43,7 @@ export function uploadAnswer(args: {
   retryOf?: string | null;
   mockTestId?: string;
   questionIndex?: number;
+  transcript: string;
 }): Promise<SttResponse> {
   const form = new FormData();
   form.set("file", args.blob, `answer.${args.blob.type.includes("mp4") ? "m4a" : "webm"}`);
@@ -53,5 +54,6 @@ export function uploadAnswer(args: {
   if (args.retryOf) form.set("retryOf", args.retryOf);
   if (args.mockTestId) form.set("mockTestId", args.mockTestId);
   if (args.questionIndex != null) form.set("questionIndex", String(args.questionIndex));
+  form.set("transcript", args.transcript);
   return apiFetch<SttResponse>("/api/stt", { method: "POST", body: form });
 }

@@ -11,12 +11,14 @@ import { SURVEY_TOPICS } from "@/features/questions/data";
 import { MOCK_DIFFICULTY } from "@/features/mock-test/build";
 import { apiFetch, ClientApiError } from "@/features/recording/upload";
 import { cn } from "@/lib/utils";
+import { useSpeechSupport } from "@/hooks/use-speech-support";
 
-export function MockSetup({ defaultTopics, defaultDifficulty, sttAvailable }: { defaultTopics: string[]; defaultDifficulty: number; sttAvailable: boolean }) {
+export function MockSetup({ defaultTopics, defaultDifficulty, aiAvailable }: { defaultTopics: string[]; defaultDifficulty: number; aiAvailable: boolean }) {
   const router = useRouter();
   const [topics, setTopics] = useState<string[]>(defaultTopics.length >= 2 ? defaultTopics : []);
   const [difficulty, setDifficulty] = useState(defaultDifficulty);
   const [busy, setBusy] = useState(false);
+  const speechSupported = useSpeechSupport();
 
   const start = async () => {
     setBusy(true);
@@ -75,10 +77,11 @@ export function MockSetup({ defaultTopics, defaultDifficulty, sttAvailable }: { 
         </ul>
       </CardContent>
       <CardFooter className="flex-col items-start gap-2">
-        <Button size="lg" onClick={start} disabled={busy || topics.length < 2}>
+        <Button size="lg" onClick={start} disabled={busy || topics.length < 2 || !speechSupported}>
           {busy ? <Loader2 className="animate-spin" /> : <Play />} 실전 모드 시작
         </Button>
-        {!sttAvailable && <p className="text-warning text-xs">OpenAI API 키가 없어 답변 저장까지만 되고, 제출 시 평가는 할 수 없습니다.</p>}
+        {!speechSupported && <p className="text-warning text-xs">이 브라우저는 무료 음성 인식을 지원하지 않습니다. 실전 모드는 Chrome이나 Edge에서 응시해 주세요.</p>}
+        {!aiAvailable && <p className="text-warning text-xs">서버에 Gemini API 키가 없어 답변 저장까지만 되고, 제출 시 평가는 할 수 없습니다.</p>}
       </CardFooter>
     </Card>
   );

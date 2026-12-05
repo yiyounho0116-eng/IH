@@ -1,16 +1,10 @@
-// Local stand-in for the OpenAI API, used ONLY for automated tests when no real key is available.
-// Implements /v1/audio/transcriptions and /v1/responses with schema-valid output.
+// Local stand-in for the Gemini API, used ONLY for automated tests when no real key is available.
+// Implements models/{model}:generateContent and returns schema-valid JSON text.
 import http from "node:http";
 import fs from "node:fs";
 
-const LOG = process.env.MOCK_LOG ?? "/tmp/mock-openai.log";
+const LOG = process.env.MOCK_LOG ?? "/tmp/mock-gemini.log";
 const port = Number(process.env.MOCK_PORT ?? 4010);
-let sttCalls = 0;
-
-const TRANSCRIPTS = [
-  "Um, I live in an apartment in Seoul. It have three rooms and a small kitchen. My favorite room is my bedroom because it is very cozy. I usually read books there. Uh, the living room is big and bright. I like my home because it is quiet.",
-  "I live in a two-bedroom apartment in Seoul. It has a small kitchen, a bright living room and a cozy bedroom, which is my favorite room because I read books there every night. The neighborhood is quiet, so I can relax after work. On weekends I sometimes rearrange the furniture to make it feel new.",
-];
 
 function evaluationFor(prompt) {
   const transcript = (prompt.match(/"transcript": "([^"]*)"/) ?? [])[1] ?? "";
@@ -45,35 +39,28 @@ function evaluationFor(prompt) {
 }
 
 const server = http.createServer((req, res) => {
-  let body = [];
+  const body = [];
   req.on("data", (c) => body.push(c));
   req.on("end", () => {
-    const raw = Buffer.concat(body);
-    const auth = req.headers.authorization ?? "";
-    fs.appendFileSync(LOG, `${new Date().toISOString()} ${req.method} ${req.url} bytes=${raw.length} auth=${auth ? "present" : "missing"}\n`);
-    if (req.url?.startsWith("/v1/audio/transcriptions")) {
-      const text = raw.toString("latin1");
-      const hasFile = /filename="[^"]+\.(webm|m4a|ogg|wav|mp3)"/.test(text);
-      const model = (text.match(/name="model"\r\n\r\n([^\r]+)/) ?? [])[1];
-      fs.appendFileSync(LOG, `  stt model=${model} hasFile=${hasFile} language=${(text.match(/name="language"\r\n\r\n([^\r]+)/) ?? [])[1]}\n`);
-      const t = TRANSCRIPTS[Math.min(sttCalls++, TRANSCRIPTS.length - 1)];
-      res.writeHead(200, { "content-type": "application/json" });
-      return res.end(JSON.stringify({ text: t, languages: [{ code: "en" }] }));
-    }
-    if (req.url?.startsWith("/v1/responses")) {
-      const json = JSON.parse(raw.toString("utf8"));
-      const prompt = json.input?.[0]?.content ?? "";
-      fs.appendFileSync(LOG, `  responses model=${json.model} format=${json.text?.format?.type}:${json.text?.format?.name} strict=${json.text?.format?.strict}\n`);
-      const out = JSON.stringify(evaluationFor(prompt));
+    const raw = Buffer.concat(body).toString("utf8");
+    const key = req.headers["x-goog-api-key"] ?? "";
+    fs.appendFileSync(LOG, `${new Date().toISOString()} ${req.method} ${req.url} bytes=${raw.length} key=${key ? "present" : "missing"}\n`);
+    const m = req.url?.match(/\/models\/([^:/?]+):generateContent/);
+    if (m) {
+      const json = JSON.parse(raw);
+      const prompt = json.contents?.[0]?.parts?.[0]?.text ?? "";
+      const cfg = json.generationConfig ?? {};
+      const schema = cfg.responseJsonSchema;
+      fs.appendFileSync(LOG, `  model=${m[1]} mime=${cfg.responseMimeType} schema=${schema ? "yes" : "no"} fluencyMax=${schema?.properties?.scores?.properties?.fluency?.maximum} system=${json.systemInstruction ? "yes" : "no"}\n`);
       res.writeHead(200, { "content-type": "application/json" });
       return res.end(JSON.stringify({
-        id: "resp_mock", object: "response", created_at: Math.floor(Date.now() / 1000), status: "completed", model: json.model,
-        output: [{ type: "message", id: "msg_mock", status: "completed", role: "assistant", content: [{ type: "output_text", text: out, annotations: [] }] }],
-        usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 },
+        candidates: [{ content: { role: "model", parts: [{ text: JSON.stringify(evaluationFor(prompt)) }] }, finishReason: "STOP", index: 0 }],
+        usageMetadata: { promptTokenCount: 1, candidatesTokenCount: 1, totalTokenCount: 2 },
+        modelVersion: m[1],
       }));
     }
     res.writeHead(404);
     res.end("{}");
   });
 });
-server.listen(port, () => console.log("mock openai on", port));
+server.listen(port, () => console.log("mock gemini on", port));
