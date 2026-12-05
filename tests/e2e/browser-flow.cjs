@@ -67,6 +67,7 @@ const step = async (name, fn) => {
   let answerId;
   await step("record, play back, submit, see transcript", async () => {
     await page.goto(BASE + "/practice/session?q=home-d");
+    await page.getByRole("button", { name: "작문 없이 바로 녹음하기" }).click();
     await page.getByRole("button", { name: "녹음 시작" }).click();
     await page.getByText("녹음 중", { exact: true }).waitFor();
     await page.waitForTimeout(6000);

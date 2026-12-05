@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Practice" };
 export default function PracticePage() {
   return (
     <>
-      <PageHeader title="유형별 연습" description="유형을 고르고 질문에 영어로 답하세요. 녹음 → 음성 인식 → AI 평가 순서로 진행됩니다." />
+      <PageHeader title="유형별 연습" description="질문마다 ① 영어+한국어로 답변 작문 → ② AI가 IH 영어 스크립트로 변환 → ③ 스크립트 익히기 → ④ 녹음하고 AI 평가 순서로 연습합니다. 작문 없이 바로 녹음할 수도 있어요." />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {QUESTION_TYPES.map((type) => {
           const meta = QUESTION_TYPE_META[type];

@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import { SURVEY_TOPICS } from "@/features/questions/data";
+import { MY_SURVEY_PRESET, SURVEY_TOPICS } from "@/features/questions/data";
 import { MOCK_DIFFICULTY } from "@/features/mock-test/build";
 import { apiFetch, ClientApiError } from "@/features/recording/upload";
 import { cn } from "@/lib/utils";
@@ -52,6 +52,9 @@ export function MockSetup({ defaultTopics, defaultDifficulty, aiAvailable }: { d
               </label>
             ))}
           </div>
+          <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => setTopics([...MY_SURVEY_PRESET])}>
+            내 서베이 12개 선택 (백수 전략)
+          </Button>
         </fieldset>
         <fieldset>
           <legend className="mb-2 text-sm font-medium">시험 난이도</legend>

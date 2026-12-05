@@ -27,14 +27,31 @@ export const QUESTION_TYPE_META: Record<QuestionType, { label: string; ko: strin
 
 export const SURVEY_TOPICS = [
   { id: "home", label: "집과 동네" },
-  { id: "movies", label: "영화 보기" },
-  { id: "music", label: "음악 감상" },
   { id: "park", label: "공원 가기" },
-  { id: "jogging", label: "조깅·걷기" },
-  { id: "cafe", label: "카페 가기" },
+  { id: "camping", label: "캠핑하기" },
+  { id: "beach", label: "해변 가기" },
+  { id: "music", label: "음악 감상하기" },
+  { id: "bike", label: "자전거" },
+  { id: "jogging", label: "조깅" },
+  { id: "walking", label: "걷기" },
+  { id: "hiking", label: "하이킹·트레킹" },
+  { id: "no_exercise", label: "운동을 전혀 하지 않음", noQuestions: true },
+  { id: "home_vacation", label: "집에서 보내는 휴가" },
   { id: "domestic_travel", label: "국내 여행" },
+  { id: "overseas_travel", label: "해외 여행" },
+  { id: "movies", label: "영화 보기" },
+  { id: "cafe", label: "카페 가기" },
   { id: "cooking", label: "요리하기" },
 ] as const;
+
+/**
+ * The learner's own survey plan ("백수 전략": no job, not a student, lives with family).
+ * Used by the one-click preset in Settings and the mock test.
+ */
+export const MY_SURVEY_PRESET = [
+  "park", "camping", "beach", "music", "bike", "jogging", "walking", "hiking", "no_exercise", "home_vacation", "domestic_travel", "overseas_travel",
+] as const;
+
 export type SurveyTopicId = (typeof SURVEY_TOPICS)[number]["id"];
 
 export const UNEXPECTED_TOPICS = [
@@ -103,6 +120,46 @@ export const QUESTIONS: Question[] = [
   { id: "cooking-p", type: "past_experience", topic: "cooking", level: 4, text: "Tell me about a time when cooking did not go as planned. What went wrong, and how did it turn out?" },
 
   // Role-play sets (ask questions / solve a problem)
+  // Background (no job, not a student, lives with family)
+  { id: "home-family", type: "description", topic: "home", level: 3, text: "You indicated that you live in a house or an apartment with your family. Tell me about your family members and what each of you usually does at home." },
+
+  // Camping
+  { id: "camping-d", type: "description", topic: "camping", level: 3, text: "You indicated that you go camping. Describe a campsite you like to go to. Where is it, and what does it look like?" },
+  { id: "camping-r", type: "routine", topic: "camping", level: 3, text: "How do you usually prepare for a camping trip? What do you pack, and what do you do once you arrive at the campsite?" },
+  { id: "camping-p", type: "past_experience", topic: "camping", level: 4, text: "Tell me about a memorable camping trip. Where did you go, who were you with, and what happened?" },
+
+  // Beach
+  { id: "beach-d", type: "description", topic: "beach", level: 3, text: "You indicated that you like going to the beach. Describe a beach you often visit. What is it like there?" },
+  { id: "beach-r", type: "routine", topic: "beach", level: 3, text: "What do you usually do when you go to the beach? Who do you go with, and how do you spend the day?" },
+  { id: "beach-p", type: "past_experience", topic: "beach", level: 4, text: "Tell me about a special or unexpected experience you had at a beach. Describe what happened from beginning to end." },
+
+  // Bike
+  { id: "bike-d", type: "description", topic: "bike", level: 3, text: "You indicated that you ride a bike. Describe the place where you usually ride. Why do you like riding there?" },
+  { id: "bike-r", type: "routine", topic: "bike", level: 3, text: "Tell me about your bike-riding routine. When do you ride, how long do you ride, and what do you do before and after?" },
+  { id: "bike-p", type: "past_experience", topic: "bike", level: 4, text: "Tell me about a time you had a problem while riding your bike, such as a flat tire or bad weather. What happened, and what did you do?" },
+
+  // Walking
+  { id: "walking-d", type: "description", topic: "walking", level: 3, text: "You indicated that you go for walks. Describe a place where you like to walk. What can you see there?" },
+  { id: "walking-r", type: "routine", topic: "walking", level: 3, text: "When and where do you usually go for a walk? Who do you walk with, and what do you do while you walk?" },
+  { id: "walking-p", type: "past_experience", topic: "walking", level: 4, text: "Tell me about a memorable walk you took. When was it, where did you go, and why do you remember it?" },
+  { id: "walking-c", type: "comparison", topic: "walking", level: 5, text: "How have your walking habits changed compared to a few years ago? What made you change them?" },
+
+  // Hiking / trekking
+  { id: "hiking-d", type: "description", topic: "hiking", level: 3, text: "You indicated that you go hiking or trekking. Describe a mountain or trail you like. What is it like?" },
+  { id: "hiking-r", type: "routine", topic: "hiking", level: 3, text: "How do you usually get ready for a hike? What do you bring, and what do you do on the trail?" },
+  { id: "hiking-p", type: "past_experience", topic: "hiking", level: 4, text: "Tell me about your most memorable hiking experience. Where did you go, and what happened during the hike?" },
+
+  // Vacation at home
+  { id: "homevac-d", type: "description", topic: "home_vacation", level: 3, text: "You indicated that you spend your vacations at home. Who do you usually spend that time with, and what do you like about staying home?" },
+  { id: "homevac-r", type: "routine", topic: "home_vacation", level: 3, text: "What do you usually do when you have a vacation at home? Walk me through a typical vacation day." },
+  { id: "homevac-p", type: "past_experience", topic: "home_vacation", level: 4, text: "Tell me about a memorable vacation you spent at home. What did you do, and why was it special?" },
+
+  // Overseas travel
+  { id: "overseas-d", type: "description", topic: "overseas_travel", level: 3, text: "You indicated that you travel abroad. Describe a country or city you have visited. What was it like?" },
+  { id: "overseas-r", type: "routine", topic: "overseas_travel", level: 3, text: "How do you usually prepare for a trip abroad? What do you do before you leave?" },
+  { id: "overseas-p", type: "past_experience", topic: "overseas_travel", level: 4, text: "Tell me about your most memorable trip abroad. Where did you go, who did you go with, and what happened?" },
+  { id: "overseas-c", type: "comparison", topic: "overseas_travel", level: 5, text: "Compare your first trip abroad with your most recent one. What was different?" },
+
   { id: "rp-cafe-ask", type: "roleplay", topic: "cafe", level: 4, text: "I'd like to give you a situation and ask you to act it out. You want to rent a space at a cafe for a small meeting. Call the cafe and ask three or four questions to get the information you need." },
   { id: "rp-cafe-problem", type: "roleplay", topic: "cafe", level: 5, text: "I'm sorry, but there is a problem. When you arrive, the cafe says your reservation was not recorded. Explain the situation to the staff and offer two or three alternatives to solve the problem." },
   { id: "rp-movies-ask", type: "roleplay", topic: "movies", level: 4, text: "You want to see a movie with a friend this weekend. Call your friend and ask three or four questions to decide which movie to see and when to meet." },

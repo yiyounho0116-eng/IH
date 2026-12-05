@@ -34,7 +34,8 @@ function pick<T>(list: T[], rand: () => number): T | undefined {
 export function buildMockTest(opts: { difficulty: number; surveyTopics: string[]; seed?: number }): MockQuestion[] {
   const rand = rng(opts.seed ?? Date.now());
   const difficulty = Math.min(6, Math.max(1, Math.round(opts.difficulty)));
-  const validTopics = SURVEY_TOPICS.map((t) => t.id as string);
+  // Topics like "운동을 전혀 하지 않음" are survey choices that bring no questions.
+  const validTopics = SURVEY_TOPICS.filter((t) => !("noQuestions" in t)).map((t) => t.id as string);
   let topics = opts.surveyTopics.filter((t) => validTopics.includes(t));
   if (topics.length < 2) topics = [...new Set([...topics, ...validTopics])].slice(0, Math.max(2, topics.length));
   topics = [...topics].sort(() => rand() - 0.5);

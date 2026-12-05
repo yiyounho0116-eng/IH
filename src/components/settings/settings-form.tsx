@@ -1,13 +1,13 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { SURVEY_TOPICS } from "@/features/questions/data";
+import { MY_SURVEY_PRESET, SURVEY_TOPICS } from "@/features/questions/data";
 import { MOCK_DIFFICULTY } from "@/features/mock-test/build";
 import { updateSettings, type SettingsState } from "@/app/(app)/settings/actions";
 
@@ -23,6 +23,7 @@ export type ProfileValues = {
 
 export function SettingsForm({ profile }: { profile: ProfileValues }) {
   const [state, action, pending] = useActionState<SettingsState, FormData>(updateSettings, {});
+  const [topics, setTopics] = useState<string[]>(profile.survey_topics);
   useEffect(() => {
     if (state.ok) toast.success("설정을 저장했습니다.");
     if (state.error) toast.error(state.error);
@@ -76,10 +77,20 @@ export function SettingsForm({ profile }: { profile: ProfileValues }) {
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {SURVEY_TOPICS.map((t) => (
                 <label key={t.id} className="flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm">
-                  <Checkbox name="survey_topics" value={t.id} defaultChecked={profile.survey_topics.includes(t.id)} />
+                  <Checkbox
+                    name="survey_topics"
+                    value={t.id}
+                    checked={topics.includes(t.id)}
+                    onCheckedChange={(c) => setTopics((prev) => (c ? [...prev, t.id] : prev.filter((x) => x !== t.id)))}
+                  />
                   {t.label}
                 </label>
               ))}
+            </div>
+            <div>
+              <Button type="button" variant="outline" size="sm" onClick={() => setTopics([...MY_SURVEY_PRESET])}>
+                내 서베이 12개 선택 (백수 전략)
+              </Button>
             </div>
             <p className="text-muted-foreground text-xs">모의고사는 2개 이상 선택된 주제로 질문 세트를 만듭니다.</p>
           </fieldset>

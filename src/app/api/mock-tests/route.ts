@@ -7,7 +7,7 @@ import { SURVEY_TOPICS } from "@/features/questions/data";
 
 const BodySchema = z.object({
   difficulty: z.number().int().min(1).max(6),
-  surveyTopics: z.array(z.enum(SURVEY_TOPICS.map((t) => t.id) as [string, ...string[]])).min(2).max(8),
+  surveyTopics: z.array(z.enum(SURVEY_TOPICS.map((t) => t.id) as [string, ...string[]])).min(2).max(SURVEY_TOPICS.length),
 });
 
 /** Create a new mock test with a generated 15-question set. */

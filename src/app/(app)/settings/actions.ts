@@ -14,7 +14,7 @@ const Schema = z.object({
   exam_date: z.union([z.literal(""), z.iso.date()]),
   daily_goal_minutes: z.coerce.number().int().min(5).max(240),
   self_assessment_level: z.coerce.number().int().min(1).max(6),
-  survey_topics: z.array(z.enum(TOPIC_IDS)).max(8),
+  survey_topics: z.array(z.enum(TOPIC_IDS)).max(TOPIC_IDS.length),
 });
 
 export async function updateSettings(_prev: SettingsState, formData: FormData): Promise<SettingsState> {
